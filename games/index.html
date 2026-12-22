@@ -116,6 +116,11 @@
                 background 0.25s ease;
         }
 
+        /* An odd last card fills the whole row */
+        .game:last-child:nth-child(odd) {
+            grid-column: 1 / -1;
+        }
+
         .game::after {
             content: "";
             position: absolute;
@@ -282,6 +287,19 @@
                 <p>
                     The classic game of Xs and Os. Simple,
                     familiar and surprisingly competitive.
+                </p>
+            </a>
+
+            <a class="game" href="cargame.html">
+                <div class="play">→</div>
+
+                <div class="number">05</div>
+
+                <h2>Night Race</h2>
+
+                <p>
+                    Watch a neon street race in the rain, then grab the
+                    wheel with WASD and beat the clock.
                 </p>
             </a>
 
