@@ -1,315 +1,165 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Games — TyronesLuck</title>
+<meta name="description" content="Play Night Race and Japan Drift, and pick from four quick arcade games.">
+<style>
+@property --s { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg: #0a0910; --ink: #f6f2f7; --soft: #b3abbd; --line: #2a2634; --pink: #ff7fae; --violet: #a764ff; --cyan: #4fe3ff; --gold: #ffd24a; --red: #ff5236;
+  --display: "Bahnschrift", "DIN Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Arial, sans-serif; color-scheme: dark; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+header { display: flex; align-items: baseline; gap: 18px; padding: 20px clamp(20px, 4vw, 56px); }
+.logo { font-weight: 600; font-size: 17px; }
+header h1 { font: 700 17px/1.2 "Segoe UI", system-ui, Arial, sans-serif; color: var(--soft); }
+.back { margin-left: auto; color: var(--soft); font-size: 15px; }
+.back:hover { color: var(--ink); }
 
-    <title>Games — TyronesLuck</title>
+/* the two cars share one screen, split on a slant that leans towards whichever you point at */
+.cars { --s: 50%; position: relative; height: clamp(520px, 78vh, 860px); overflow: hidden; transition: --s .7s cubic-bezier(.2, .8, .2, 1); }
+.cars:has(.night:hover), .cars:has(.night:focus-visible) { --s: 60%; }
+.cars:has(.japan:hover), .cars:has(.japan:focus-visible) { --s: 40%; }
+.car { position: absolute; inset: 0; display: block; }
+.night { clip-path: polygon(0 0, calc(var(--s) + 4%) 0, calc(var(--s) - 4%) 100%, 0 100%); }
+.japan { clip-path: polygon(calc(var(--s) + 4.35%) 0, 100% 0, 100% 100%, calc(var(--s) - 3.65%) 100%); }
+.car video { position: absolute; top: 0; width: 66%; height: 100%; object-fit: cover; }
+.night video { left: calc((var(--s) - 60%) * .6); background: #0d0618 url(media/night-race.jpg) center/cover; }
+.japan video { top: -9%; right: calc((40% - var(--s)) * .6); background: #e9c4cc url(media/japan-drift.jpg) center/cover; }
+.car::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, rgba(8, 4, 18, .5) 40%, rgb(8, 4, 18) 82%); }
+.info { position: absolute; z-index: 1; bottom: clamp(20px, 3.4vh, 38px); width: min(35%, 480px); }
+.night .info { left: clamp(20px, 4vw, 56px); }
+.japan .info { left: calc(var(--s) + 2%); }
+.info h2 { font: 700 clamp(44px, 5.2vw, 88px)/.9 var(--display); letter-spacing: -.02em; margin-bottom: 10px; text-wrap: balance; }
+.night h2 { color: #fff; text-shadow: 0 0 34px rgba(167, 100, 255, .95); }
+.japan h2 { color: #fff; text-shadow: 0 2px 26px rgba(120, 20, 60, .75); }
+.info p { font-size: clamp(15px, 1.15vw, 18px); max-width: 38ch; margin-bottom: 16px; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+.go { display: inline-flex; align-items: center; gap: 12px; padding: 13px 24px; font-weight: 700; border-radius: 4px; transition: transform .25s; }
+.go svg { width: 13px; height: 15px; fill: currentColor; }
+.car:hover .go { transform: translateX(6px); }
+.night .go { background: var(--violet); color: #12031f; }
+.japan .go { background: #ffe3ea; color: #7d1530; }
+.note { display: inline-block; margin-left: 14px; font-size: 14px; color: #ffe3ea; text-shadow: 0 1px 6px #000; }
 
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+/* arcade: each tile plays itself */
+.arcade { padding: clamp(44px, 8vh, 88px) clamp(20px, 4vw, 56px) 40px; }
+.arcade > h2 { font: 700 clamp(34px, 4vw, 58px)/1 var(--display); letter-spacing: -.01em; margin-bottom: 26px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(14px, 1.6vw, 26px); }
+.tile { --c: var(--cyan); display: block; }
+.tile canvas { display: block; width: 100%; aspect-ratio: 4 / 3; background: #110e1a; border: 2px solid var(--line); border-radius: 6px; transition: border-color .25s, transform .25s; }
+.tile:hover canvas { border-color: var(--c); transform: translateY(-5px); }
+.tile h3 { font: 700 27px/1.1 var(--display); margin: 16px 0 6px; transition: color .25s; }
+.tile:hover h3 { color: var(--c); }
+.tile p { color: var(--soft); font-size: 15px; max-width: 36ch; }
+footer { padding: 34px 20px 44px; text-align: center; color: #8d8598; font-size: 14px; }
 
-        :root {
-            --bg: #0b0b0d;
-            --panel: #121216;
-            --panel-hover: #18181e;
-            --border: #25252d;
-            --border-hover: #3a3a45;
-            --text: #f2f2f5;
-            --muted: #888891;
-            --accent: #7c5cff;
-        }
-
-        body {
-            min-height: 100vh;
-            background:
-                radial-gradient(circle at 50% -20%, rgba(124, 92, 255, 0.12), transparent 40%),
-                var(--bg);
-            color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
-        }
-
-        /* Navigation */
-
-        nav {
-            height: 70px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 6%;
-            background: rgba(11, 11, 13, 0.85);
-            backdrop-filter: blur(10px);
-            position: sticky;
-            top: 0;
-            z-index: 10;
-        }
-
-        .logo {
-            color: var(--text);
-            text-decoration: none;
-            font-size: 18px;
-            font-weight: 600;
-            letter-spacing: -0.5px;
-        }
-
-        .back {
-            color: var(--muted);
-            text-decoration: none;
-            font-size: 14px;
-            transition: 0.2s;
-        }
-
-        .back:hover {
-            color: var(--text);
-        }
-
-        /* Main */
-
-        main {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 80px 25px 100px;
-        }
-
-        .heading {
-            text-align: center;
-            margin-bottom: 55px;
-        }
-
-        .heading h1 {
-            font-size: clamp(42px, 7vw, 72px);
-            letter-spacing: -3px;
-            margin-bottom: 15px;
-        }
-
-        .heading p {
-            color: var(--muted);
-            font-size: 16px;
-        }
-
-        /* Games */
-
-        .games {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 18px;
-        }
-
-        .game {
-            position: relative;
-            min-height: 220px;
-            padding: 30px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            text-decoration: none;
-            color: var(--text);
-            overflow: hidden;
-            transition:
-                transform 0.25s ease,
-                border-color 0.25s ease,
-                background 0.25s ease;
-        }
-
-        /* An odd last card fills the whole row */
-        .game:last-child:nth-child(odd) {
-            grid-column: 1 / -1;
-        }
-
-        .game::after {
-            content: "";
-            position: absolute;
-            width: 180px;
-            height: 180px;
-            right: -70px;
-            bottom: -90px;
-            background: rgba(124, 92, 255, 0.08);
-            border-radius: 50%;
-            transition: 0.3s;
-        }
-
-        .game:hover {
-            transform: translateY(-5px);
-            background: var(--panel-hover);
-            border-color: var(--border-hover);
-        }
-
-        .game:hover::after {
-            transform: scale(1.5);
-            background: rgba(124, 92, 255, 0.13);
-        }
-
-        .number {
-            color: #55555f;
-            font-size: 13px;
-            margin-bottom: 35px;
-        }
-
-        .game h2 {
-            font-size: 25px;
-            margin-bottom: 10px;
-            letter-spacing: -0.5px;
-        }
-
-        .game p {
-            color: var(--muted);
-            font-size: 14px;
-            line-height: 1.6;
-            max-width: 350px;
-        }
-
-        .play {
-            position: absolute;
-            right: 25px;
-            top: 25px;
-            width: 38px;
-            height: 38px;
-            border: 1px solid var(--border);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #aaa;
-            transition: 0.2s;
-        }
-
-        .game:hover .play {
-            color: white;
-            border-color: #555;
-            transform: translateX(3px);
-        }
-
-        /* Footer */
-
-        footer {
-            text-align: center;
-            margin-top: 70px;
-            color: #44444c;
-            font-size: 13px;
-        }
-
-        /* Mobile */
-
-        @media (max-width: 700px) {
-            nav {
-                padding: 0 20px;
-            }
-
-            main {
-                padding: 55px 18px 70px;
-            }
-
-            .heading {
-                margin-bottom: 35px;
-            }
-
-            .games {
-                grid-template-columns: 1fr;
-            }
-
-            .game {
-                min-height: 190px;
-            }
-        }
-    </style>
+@media (max-width: 1000px) { .tiles { grid-template-columns: repeat(2, 1fr); } .note { display: block; margin: 12px 0 0; } }
+@media (max-width: 760px) {
+  .cars { height: auto; display: grid; gap: 6px; overflow: visible; }
+  .car { position: relative; inset: auto; height: min(66svh, 480px); clip-path: none; overflow: hidden; }
+  .car video { width: 100%; left: 0 !important; right: 0 !important; }
+  .car .info { left: 20px; right: 20px; bottom: 24px; width: auto; }
+  .info h2 { font-size: clamp(50px, 16vw, 76px); margin-bottom: 10px; }
+}
+@media (max-width: 460px) { .tiles { grid-template-columns: 1fr; gap: 30px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+</style>
 </head>
-
 <body>
 
-    <nav>
-        <a class="logo" href="/">TyronesLuck</a>
+<header>
+  <a class="logo" href="/">TyronesLuck</a>
+  <h1>Games</h1>
+  <a class="back" href="/">← Back</a>
+</header>
 
-        <a class="back" href="/">
-            ← Back
-        </a>
-    </nav>
+<main>
+  <section class="cars" aria-label="Car games">
+    <a class="car night" href="cargame.html">
+      <video src="media/night-race.mp4" poster="media/night-race.jpg" muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>
+      <div class="info">
+        <h2>Night Race</h2>
+        <p>Watch a neon street race in the rain, then grab the wheel with WASD and beat the clock.</p>
+        <span class="go"><svg viewBox="0 0 13 15" aria-hidden="true"><path d="M0 0l13 7.5L0 15z"/></svg>Play</span>
+      </div>
+    </a>
+    <a class="car japan" href="japan-drift.html">
+      <video src="media/japan-drift.mp4" poster="media/japan-drift.jpg" muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>
+      <div class="info">
+        <h2>Japan Drift</h2>
+        <p>Race a Skyline R34 for three laps of a cherry-blossom island. Drift the corners to fill your boost and beat three rivals.</p>
+        <span class="go"><svg viewBox="0 0 13 15" aria-hidden="true"><path d="M0 0l13 7.5L0 15z"/></svg>Play</span>
+      </div>
+    </a>
+  </section>
 
-    <main>
+  <section class="arcade">
+    <h2>Quick arcade</h2>
+    <div class="tiles">
+      <a class="tile" href="neon-serpent.html" style="--c:#5dff9b"><canvas data-art="serpent" aria-hidden="true"></canvas><h3>Neon Serpent</h3><p>Guide the serpent, collect the neon and try not to crash into yourself.</p></a>
+      <a class="tile" href="no-bounce.html" style="--c:#ff9a3d"><canvas data-art="bounce" aria-hidden="true"></canvas><h3>No Bounce</h3><p>A fast little arcade challenge. Keep moving and see how long you can survive.</p></a>
+      <a class="tile" href="starfall.html" style="--c:#ffd24a"><canvas data-art="stars" aria-hidden="true"></canvas><h3>Starfall</h3><p>Dodge the falling stars and survive the chaos. How high can you score?</p></a>
+      <a class="tile" href="tic-tac-toe.html" style="--c:#4fe3ff"><canvas data-art="ttt" aria-hidden="true"></canvas><h3>Tic-Tac-Toe</h3><p>The classic game of Xs and Os. Simple, familiar and surprisingly competitive.</p></a>
+    </div>
+  </section>
+</main>
 
-        <section class="heading">
-            <h1>Games</h1>
-            <p>Pick a game and start playing.</p>
-        </section>
+<footer>© 2026 TyronesLuck</footer>
 
-        <section class="games">
+<script>
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// clips play only while they are on screen
+const seen = new WeakMap(), io = new IntersectionObserver(es => es.forEach(e => {
+  seen.set(e.target, e.isIntersecting);
+  if (e.target.tagName === 'VIDEO' && !still) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause();
+}), { threshold: .05 });
+document.querySelectorAll('video, canvas').forEach(v => io.observe(v));
 
-            <a class="game" href="neon-serpent.html">
-                <div class="play">→</div>
-
-                <div class="number">01</div>
-
-                <h2>Neon Serpent</h2>
-
-                <p>
-                    Guide the serpent, collect the neon and try not to
-                    crash into yourself.
-                </p>
-            </a>
-
-            <a class="game" href="no-bounce.html">
-                <div class="play">→</div>
-
-                <div class="number">02</div>
-
-                <h2>No Bounce</h2>
-
-                <p>
-                    A fast little arcade challenge. Keep moving and
-                    see how long you can survive.
-                </p>
-            </a>
-
-            <a class="game" href="starfall.html">
-                <div class="play">→</div>
-
-                <div class="number">03</div>
-
-                <h2>Starfall</h2>
-
-                <p>
-                    Dodge the falling stars and survive the chaos.
-                    How high can you score?
-                </p>
-            </a>
-
-            <a class="game" href="tic-tac-toe.html">
-                <div class="play">→</div>
-
-                <div class="number">04</div>
-
-                <h2>Tic-Tac-Toe</h2>
-
-                <p>
-                    The classic game of Xs and Os. Simple,
-                    familiar and surprisingly competitive.
-                </p>
-            </a>
-
-            <a class="game" href="cargame.html">
-                <div class="play">→</div>
-
-                <div class="number">05</div>
-
-                <h2>Night Race</h2>
-
-                <p>
-                    Watch a neon street race in the rain, then grab the
-                    wheel with WASD and beat the clock.
-                </p>
-            </a>
-
-        </section>
-
-        <footer>
-            © 2026 TyronesLuck
-        </footer>
-
-    </main>
-
+// little illustrations for the arcade tiles, drawn on a 320 x 240 board. t is in seconds
+const TAU = Math.PI * 2, h = n => { const x = Math.sin(n * 91.3 + 4.1) * 43758.5; return x - Math.floor(x); };
+const glow = (c, col, b) => { c.shadowColor = col; c.shadowBlur = b; };
+const art = {
+  serpent(c, t) {
+    c.fillStyle = '#1c2a2b'; for (let x = 20; x < 320; x += 20) for (let y = 20; y < 240; y += 20) c.fillRect(x - 1, y - 1, 2, 2);
+    const P = s => [160 + Math.sin(s) * 112, 120 + Math.sin(s * 2) * 66], a = t * .95, stop = Math.floor(a / (TAU / 5)) + 1, f = P(stop * TAU / 5);
+    c.lineCap = c.lineJoin = 'round';
+    for (let i = 60; i > 0; i--) { const p = P(a - i * .032), q = P(a - (i - 1) * .032), k = 1 - i / 60; c.strokeStyle = `hsl(${150 + (1 - k) * 60} 100% ${42 + k * 22}%)`; c.lineWidth = 6 + k * 10; c.beginPath(); c.moveTo(...p); c.lineTo(...q); c.stroke(); }
+    glow(c, '#ff4fa0', 18); c.fillStyle = '#ff6fb2'; c.beginPath(); c.arc(f[0], f[1], 7 + Math.sin(t * 6) * 1.2, 0, TAU); c.fill();
+    const p = P(a), q = P(a + .02), n = Math.atan2(q[1] - p[1], q[0] - p[0]); glow(c, '#5dff9b', 20); c.fillStyle = '#9dffc4'; c.beginPath(); c.arc(p[0], p[1], 11, 0, TAU); c.fill(); glow(c, '#000', 0); c.fillStyle = '#08130d';
+    for (const m of [-1, 1]) { c.beginPath(); c.arc(p[0] + Math.cos(n + m * .75) * 7, p[1] + Math.sin(n + m * .75) * 7, 2.4, 0, TAU); c.fill(); }
+  },
+  bounce(c, t) {
+    const tri = (v, a, b) => { const w = b - a, m = ((v % (2 * w)) + 2 * w) % (2 * w); return a + (m < w ? m : 2 * w - m); }, B = s => [tri(s * 128 + 30, 26, 294), tri(s * 96 + 60, 26, 206)];
+    c.strokeStyle = '#ff9a3d'; c.lineWidth = 4; c.strokeRect(12, 12, 296, 216);
+    for (let i = 16; i >= 0; i--) { const p = B(t - i * .022); c.fillStyle = `rgba(255,154,61,${(1 - i / 17) ** 2 * .7})`; c.beginPath(); c.arc(p[0], p[1], 13 - i * .45, 0, TAU); c.fill(); }
+    const p = B(t); glow(c, '#ff9a3d', 22); c.fillStyle = '#ffe0bd'; c.beginPath(); c.arc(p[0], p[1], 12, 0, TAU); c.fill(); glow(c, '#ff3d5a', 12); c.fillStyle = '#ff3d5a';
+    for (let i = 0; i < 3; i++) { const x = 160 + Math.sin(t * .8 + i * 2.1) * 96, y = 120 + Math.cos(t * .6 + i * 2.1) * 58; c.save(); c.translate(x, y); c.rotate(t * 2 + i); c.fillRect(-9, -9, 18, 18); c.restore(); }
+  },
+  stars(c, t) {
+    for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,255,${.15 + h(i) * .3})`; c.fillRect(h(i + 50) * 320, h(i + 90) * 240, 2, 2); }
+    for (let i = 0; i < 9; i++) { const v = .22 + h(i + 7) * .3, k = t * v + h(i), n = Math.floor(k), y = (k - n) * 300 - 30, x = 20 + h(n * 13 + i * 3.7) * 280, r = 7 + h(i + 20) * 8;
+      const g = c.createLinearGradient(0, y - r * 6, 0, y); g.addColorStop(0, 'rgba(255,210,74,0)'); g.addColorStop(1, 'rgba(255,210,74,.45)'); c.fillStyle = g; c.fillRect(x - r * .35, y - r * 6, r * .7, r * 6);
+      glow(c, '#ffd24a', 14); c.fillStyle = '#ffe391'; c.beginPath(); for (let j = 0; j < 10; j++) { const a = j / 10 * TAU + t * 2 + i, q = j % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); glow(c, '#000', 0); }
+    const x = 160 + Math.sin(t * 1.1) * 78 + Math.sin(t * 2.7) * 26; glow(c, '#4fe3ff', 16); c.fillStyle = '#a5f1ff'; c.beginPath(); c.moveTo(x, 196); c.lineTo(x + 14, 224); c.lineTo(x, 217); c.lineTo(x - 14, 224); c.fill();
+  },
+  ttt(c, t) {
+    const G = [[4, 0, 2, 6, 3, 5, 1, 7, 8], [0, 4, 8, 2, 6, 3, 7]], W = [null, [6, 8]], T = 7, g = Math.floor(t / T) % 2, k = (t % T) / .55, at = i => [160 + (i % 3 - 1) * 66, 120 + (Math.floor(i / 3) - 1) * 66];
+    c.globalAlpha = Math.min(1, (T - t % T) / .5); c.lineCap = 'round'; c.strokeStyle = '#575069'; c.lineWidth = 5; for (const m of [-33, 33]) { c.beginPath(); c.moveTo(160 + m, 26); c.lineTo(160 + m, 214); c.moveTo(66, 120 + m); c.lineTo(254, 120 + m); c.stroke(); }
+    c.lineWidth = 8; G[g].forEach((q, i) => { const a = Math.min(1, Math.max(0, (k - i - .4) * 1.6)); if (!a) return; const [x, y] = at(q); if (i % 2) { glow(c, '#ff7fae', 14); c.strokeStyle = '#ff9dc1'; c.beginPath(); c.arc(x, y, 17, -1.57, -1.57 + TAU * a); c.stroke(); } else { glow(c, '#4fe3ff', 14); c.strokeStyle = '#8beeff'; const u = Math.min(1, a * 2), v = Math.max(0, a * 2 - 1); c.beginPath(); c.moveTo(x - 16, y - 16); c.lineTo(x - 16 + 32 * u, y - 16 + 32 * u); if (v) { c.moveTo(x + 16, y - 16); c.lineTo(x + 16 - 32 * v, y - 16 + 32 * v); } c.stroke(); } });
+    if (W[g] && k > G[g].length + .4) { const a = Math.min(1, (k - G[g].length - .4) * 1.4), p = at(W[g][0]), q = at(W[g][1]); glow(c, '#fff', 14); c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.moveTo(p[0] - 24, p[1]); c.lineTo(p[0] - 24 + (q[0] - p[0] + 48) * a, p[1]); c.stroke(); }
+  }
+};
+const boards = [...document.querySelectorAll('canvas')].map(el => ({ el, c: el.getContext('2d'), f: art[el.dataset.art] }));
+function draw(b, t) {
+  const w = Math.round(b.el.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (b.el.width !== w) { b.el.width = w; b.el.height = w * .75; }
+  b.c.setTransform(1, 0, 0, 1, 0, 0); b.c.clearRect(0, 0, w, w); b.c.scale(w / 320, w / 320); b.c.save(); b.f(b.c, t); b.c.restore();
+}
+function loop(now) { for (const b of boards) if (seen.get(b.el)) draw(b, now / 1000 + 3); requestAnimationFrame(loop); }
+const drawAll = () => boards.forEach(b => draw(b, 4.6)); drawAll();
+if (still) addEventListener('resize', drawAll); else requestAnimationFrame(loop);
+</script>
 </body>
 </html>
