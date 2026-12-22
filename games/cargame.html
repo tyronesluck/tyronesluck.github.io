@@ -13,6 +13,8 @@ canvas{display:block}
 button{padding:13px 26px;color:#fff;background:rgba(18,6,34,.82);border:1px solid #a764ff;border-radius:3px;font:inherit;letter-spacing:.04em;cursor:pointer}
 button:hover{background:#4a149c}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#bar.start{top:0;bottom:0;align-items:center;background:rgba(0,0,0,.35)}
+#bar.start button{padding:16px 60px;font-size:24px;transform:translateY(calc(min(100vw/2.35,100vh)*.36))}
 #hint,#hud{position:fixed;color:#fff;text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .5s;pointer-events:none}
 #hint{bottom:18px;left:0;right:0;text-align:center}
 #hud{top:18px;left:22px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:pre}
@@ -23,7 +25,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </head>
 <body>
 <div id="bar"><button id="btn" type="button">Play</button><button id="drv" type="button">Drive it yourself</button></div>
-<div id="hint">Click for sound. Press W A S D to take the wheel.</div>
+<div id="hint">Press W A S D to take the wheel.</div>
 <button id="mute" type="button" title="M" aria-pressed="false">Sound off</button>
 <div id="hud"></div>
 <div id="msg" role="status"></div>
@@ -4619,9 +4621,11 @@ function soundState(){const v=D.on?D.v:speed(T),acc=D.on?0:(speed(T+.05)-speed(T
   return{v,thr:D.on?(D.keys.w&&!D.done?1:0):v<1||acc<-3?0:clamp(.72+acc*.05,.4,1),brk:D.on?(D.done||!!D.keys.s)&&v>8:acc<-6&&v>6,dist:d,dop:clamp(340/(340+sep),.8,1.25),pan:clamp(sv.dot(tmp)*.85,-.85,.85),cam:U.uRain.value.length(),under:RAILS.some(([a,b])=>s>a&&s<b)}}
 
 /* ---------- playback ---------- */
-let T=0,playing=false,prev=0,slow=0;
+const STILL=13.9; // the film frame shown behind the Start button
+let started=false,T=0,playing=false,prev=0,slow=0;
 const hint=document.getElementById('hint'),hud=document.getElementById('hud'),drv=document.getElementById('drv'),bar=document.getElementById('bar'),mute=document.getElementById('mute');
 const show=s=>{btn.textContent=s;drv.textContent=D.on?'Back to the film':'Drive it yourself';bar.classList.add('on')},hide=()=>{bar.classList.remove('on');document.activeElement?.blur?.()};
+function begin(){started=true;bar.classList.remove('start');drv.hidden=mute.hidden=false;play(0)}
 function play(from){if(from!==undefined){T=from;last=-1;if(D.on||D.hits.length){resetCones();D.on=false}hud.classList.remove('on');hint.classList.add('on')}playing=true;prev=performance.now();hide()}
 function tick(now){requestAnimationFrame(tick);let dt=Math.max(0,(now-prev)/1000);prev=now;const stalled=dt>.4;if(stalled)dt=1/60; // tab was hidden: carry on from here
   if(!playing){snd.hush();return}
@@ -4630,9 +4634,10 @@ function tick(now){requestAnimationFrame(tick);let dt=Math.max(0,(now-prev)/1000
   // drop resolution on slow machines, but only on a cut, where the change cannot be seen
   if(!stalled)slow=lerp(slow,dt,.04);if(shotAt(T)!==a&&slow>1/38&&scale>.5){scale=Math.max(.5,scale-.2);slow=1/60;resize()}
   renderAt(T);snd.tick(dt)}
-btn.onclick=()=>D.on?startDrive(true):play(T>=DUR||T===0?0:undefined);drv.onclick=()=>D.on?play(0):startDrive(true);
-addEventListener('resize',()=>{resize();if(!playing)D.on?renderDrive(0):renderAt(T)});
+btn.onclick=()=>!started?begin():D.on?startDrive(true):play(T>=DUR||T===0?0:undefined);drv.onclick=()=>D.on?play(0):startDrive(true);
+addEventListener('resize',()=>{resize();if(!playing)D.on?renderDrive(0):renderAt(started?T:STILL)});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=KEY[e.code],btnFocus=e.target.tagName==='BUTTON';
+  if(!started){if((e.code==='Space'||e.code==='Enter')&&!btnFocus){e.preventDefault();begin()}return}
   if(k&&(D.on||e.code.startsWith('Key'))){e.preventDefault();if(!D.on)startDrive(false);D.keys[k]=true;if(D.done)return;if(!playing)play()}
   else if(e.code==='Space'&&!btnFocus){e.preventDefault();playing?(playing=false):play(!D.on&&T>=DUR?0:undefined)}
   else if(e.code==='KeyR')D.on?startDrive(true):play(0);
@@ -4640,8 +4645,8 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=
   else if(e.code==='ArrowRight'||e.code==='ArrowLeft'){playing=false;T=clamp(T+(e.code==='ArrowRight'?.1:-.1),0,DUR);renderAt(T)}});
 // browsers only allow sound after a click or key press
 mute.onclick=()=>{snd.toggle();mute.blur()};
-addEventListener('pointerdown',e=>{if(e.target!==mute)snd.start()});
-addEventListener('keydown',e=>{if(e.code==='KeyM'){if(!e.repeat)snd.toggle()}else if(!e.ctrlKey&&!e.metaKey&&!e.altKey)snd.start()});
+addEventListener('pointerdown',e=>{if(e.target!==mute&&(started||e.target===btn))snd.start()});
+addEventListener('keydown',e=>{if(!started&&e.code!=='Space'&&e.code!=='Enter')return;if(e.code==='KeyM'){if(!e.repeat)snd.toggle()}else if(!e.ctrlKey&&!e.metaKey&&!e.altKey)snd.start()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)snd.hush()});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k)D.keys[k]=false});
 addEventListener('blur',()=>{D.keys={}});
@@ -4650,9 +4655,8 @@ resize();
 window.film={snd,buildSound,soundState,setT(t){T=t},D,BARRS,stepDrive,renderDrive,startDrive,renderAt,CONES,pose,camera,shotAt,SHOTS,canvas:R.domElement,play,resize,get t(){return T},info:R.info,setScale(s){scale=s;resize()},car,cam,cubeRT,R};
 // draw one frame per shot first so no shader compiles during a cut
 for(const S of SHOTS)renderAt(S.t+.02);last=-1;
-if(q.has('t')){T=parseFloat(q.get('t'))||0;renderAt(T)}
-else if(matchMedia('(prefers-reduced-motion: reduce)').matches){T=0;renderAt(1.5);show('Play')}
-else play(0);
+if(q.has('t')){started=true;T=parseFloat(q.get('t'))||0;renderAt(T)}
+else{renderAt(STILL);drv.hidden=mute.hidden=true;show('Start');bar.classList.add('start');btn.focus({preventScroll:true})}
 requestAnimationFrame(t=>{prev=t;tick(t)});
 
 </script>
