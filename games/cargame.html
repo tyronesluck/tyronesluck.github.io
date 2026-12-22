@@ -55,9 +55,25 @@ body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-c
 @keyframes fade{0%,60%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#count.on #cntN,#count.go #cntN{animation:fade 1s both}}
 #msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#cbb8e8;padding:24px;text-align:center;line-height:1.5}
+#load{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;background:#07030f;color:#fff;transition:opacity .45s}
+.ready #load{opacity:0;pointer-events:none}
+#load b{font:700 clamp(44px,9vw,104px)/.95 "Bahnschrift","Avenir Next Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:-.02em}
+#loadB{width:min(420px,72vw);height:10px;overflow:hidden;background:rgba(176,107,255,.22)}
+#loadB i{display:block;height:100%;background:linear-gradient(90deg,#8a1fe0,#ff2a9d);transform:scaleX(.04);transform-origin:left;transition:transform .3s ease-out}
+#loadT{font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
+<div id="load"><b>Night Race</b><div id="loadB" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4"><i></i></div><div id="loadT">Loading 4%</div></div>
+<script>
+// The loading bar. step(share) moves it and lets the browser draw before the next piece of setup.
+{const $=id=>document.getElementById(id),done=()=>document.body.classList.contains('ready');
+window.step=f=>{const p=Math.round(f*100);$('loadB').firstChild.style.transform='scaleX('+f+')';$('loadB').setAttribute('aria-valuenow',p);$('loadT').textContent='Loading '+p+'%';
+  return new Promise(r=>{const t=setTimeout(r,60);requestAnimationFrame(()=>setTimeout(()=>{clearTimeout(t);r()},0))})};
+window.loaded=()=>{step(1);document.body.classList.add('ready');setTimeout(()=>$('load').remove(),600)};
+const fail=()=>{if(done()||!$('load'))return;$('loadB').style.visibility='hidden';$('loadT').textContent='The game could not start. Turn on hardware acceleration in the browser, then reload the page.'};
+addEventListener('error',fail);addEventListener('unhandledrejection',fail)}
+</script>
 <div id="bar"><button id="btn" type="button">Play</button><button id="drv" type="button">Drive it yourself</button></div>
 <div id="hint">Press W A S D to take the wheel.</div>
 <button id="mute" type="button" title="M" aria-pressed="false">Sound off</button>
@@ -4011,7 +4027,7 @@ three/build/three.module.js:
    *)
 */
 </script>
-<script>
+<script type="module">
 'use strict';
 /* NIGHT RACE - a 37 second film. Every frame is a pure function of time: renderAt(t).
    Axes: the street runs along -Z, so distance s = -z. Right is +X. Units are metres.
@@ -4047,12 +4063,13 @@ const q=new URLSearchParams(location.search);
 const msg=document.getElementById('msg'),btn=document.getElementById('btn');
 let R;
 try{R=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'})}
-catch(e){msg.style.display='flex';msg.textContent='This film needs WebGL 2. Turn on hardware acceleration in the browser and reload.';throw e}
+catch(e){document.getElementById('load').remove();msg.style.display='flex';msg.textContent='This film needs WebGL 2. Turn on hardware acceleration in the browser and reload.';throw e}
 document.body.prepend(R.domElement);
 R.toneMapping=THREE.NoToneMapping;R.outputColorSpace=THREE.LinearSRGBColorSpace;R.info.autoReset=true;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,2.35,.08,900);
 const aniso=Math.min(8,R.capabilities.getMaxAnisotropy());
 
+await step(0.10);
 /* ---------- neon along the street: one colour per 8 m, per side ---------- */
 const PAL=[[1,.04,.42],[.04,.7,1],[.42,.09,1],[1,.36,.05],[1,.05,.07],[.04,1,.55],[1,.2,.6],[.08,.24,1]];
 const NN=340,neonArr=new Float32Array(NN*2*4),nr=rng(5);
@@ -4173,6 +4190,7 @@ class Inst{constructor(geo,m){this.g=geo;this.m=m;this.l=[];this.c=[]}
 const OBST=[],PHONE=matchMedia('(pointer:coarse)').matches;
 const BOX=new THREE.BoxGeometry(1,1,1);
 
+await step(0.14);
 /* ---------- livery, painted on canvases ---------- */
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t}
 const PURPLE='#8a1fe0',DEEP='#48088c',HOT='#ff2a9d',ICE='#35e3ff',WHITE='#f3ecff',INK='#000';
@@ -4221,6 +4239,7 @@ rearTex=canvasTex(1024,384,(g,W,H)=>{const X=x=>(x/2+.5)*W,Y=y=>H-(y-.2)/.75*H;g
   g.strokeStyle='#17141d';g.lineWidth=2;for(let i=0;i<64;i++){g.beginPath();g.moveTo(X(-.86+i*.0275),Y(.67));g.lineTo(X(-.86+i*.0275),Y(.53));g.stroke()}
   g.fillStyle=WHITE;g.fillRect(X(-.2),Y(.5),X(.2)-X(-.2),Y(.40)-Y(.5));g.fillStyle='#24064f';g.textAlign='center';g.textBaseline='middle';g.font='900 38px '+FONT;g.fillText('DEXTER',W/2,Y(.445),190);});
 
+await step(0.20);
 /* ---------- the car. Nose points to -Z ---------- */
 const car=new THREE.Group();scene.add(car);
 function grid(nu,nv,f,opt={}){const p=[],uv=[],ix=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const v=f(i/nu,j/nv,i,j);p.push(v[0],v[1],v[2]);uv.push(i/nu,j/nv)}
@@ -4303,6 +4322,7 @@ for(const [ax,A] of ARCH.entries())for(const m of[1,-1]){const h=new THREE.Group
   const cs=new THREE.Shape;cs.absarc(0,0,.195*k,-.5,.5,false);cs.absarc(0,0,.125*k,.5,-.5,true);const cg=new THREE.ExtrudeGeometry(cs,{depth:.075,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:2,curveSegments:14});cg.rotateY(Math.PI/2);add(cg,mAmber,h,[-.0375+m*.012,0,0],[ax?Math.PI-.4:-.35,0,0]);
   const bl=new THREE.CircleGeometry(.232*k,48);bl.rotateY(Math.PI/2);add(bl,blurMat,h,[m*(hw*.80),0,0]).renderOrder=3;
   wheels.push({h,sp,front:!ax,m,y:A.y})}
+await step(0.26);
 /* ---------- cockpit ----------
    Only shown in the driver's view. The bodywork inside the cabin is cut away (uCut) and this fills the hole. */
 const pit=new THREE.Group();pit.visible=false;car.add(pit);
@@ -4350,6 +4370,7 @@ function stepPit(dt,steer,rpm,v,t){helmA=lerp(helmA,-steer*.72,1-Math.exp(-14*dt
   screenMat.uniforms.uV.value=clamp(Math.abs(v)/60,0,1);screenMat.uniforms.uFlow.value+=dt*Math.min(40,Math.abs(v))*.35;dialTex.needsUpdate=true}
 
 
+await step(0.31);
 /* ---------- road: painted, puddled, and mirrored ---------- */
 const GROUND=`${COMMON}varying vec3 vP;uniform sampler2D uRefl;uniform vec2 uRes;uniform vec2 uCone;uniform float uFin;
 float bar(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}
@@ -4387,6 +4408,7 @@ const gMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 vP;vo
 const ground=new THREE.Group;scene.add(ground);
 {const S0=-300,S1=2300;const g=new THREE.PlaneGeometry(140,S1-S0,1,40);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,gMat);m.position.z=-(S0+S1)/2;ground.add(m)}
 
+await step(0.36);
 /* ---------- buildings: lit windows above, shop interiors at street level ---------- */
 const FACADE=`${COMMON}${FHEAD}varying vec3 vD;varying vec4 vS;
 vec3 shopCol(float h){return h<.3?vec3(1.,.72,.42):h<.48?vec3(.75,.88,1.):h<.62?vec3(1.,.25,.55):h<.76?vec3(.2,.8,1.):h<.9?vec3(1.,.5,.15):vec3(.55,.25,1.);}
@@ -4451,6 +4473,7 @@ for(const [s0,s1] of blocks){for(const sd of[-1,1]){
 for(let k=-3;k<14;k++)for(const sd of[-1,1]){B.add(sd*98,22,-(k*150+75),16,44,40);bD.push([16,44,40]);bS.push([rnd(),rnd(),rnd(),rnd()])}
 B.done({aD:bD,aS:bS});SG.done({aR:sR,aC:sC});aw.done();
 
+await step(0.41);
 /* street lamps, signals, parked cars */
 const lampHead=new Inst(BOX,glow(13,7.6,3.3)),coneG=new THREE.CylinderGeometry(.25,4.6,8.2,28,1,true),
  shaft=new Inst(coneG,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:U,vertexShader:VHEAD+'void main(){base();}',
@@ -4478,6 +4501,7 @@ lampHead.done();shaft.done().renderOrder=4;lg.done();
  st.done();rl.done();fl.done()}
 
 const CONES=[],coneMesh=[];
+await step(0.46);
 /* cones, barricades and flashing lamps, placed from the driving line so the car always clears them */
 {const g=new THREE.LatheGeometry([[0,.76],[.035,.76],[.045,.74],[.17,.05],[.171,.045]].map(p=>new THREE.Vector2(...p)),28),b=new THREE.BoxGeometry(.44,.045,.44);b.translate(0,.0225,0);
  const m=mat({mode:5,co:.7,ro:.35,ds:1}),c=new Inst(g,m),cb=new Inst(b,m),bd=new Inst(BOX,mat({raw:[1,1,1],mode:6,co:.7,ro:.3})),leg=props;
@@ -4582,6 +4606,7 @@ function camera(t,i,c){const S=SHOTS[i],t1=i+1<SHOTS.length?SHOTS[i+1].t:DUR;let
   c.up.set(Math.sin(noise(t*2.1+i)*.012*S.sh*2),1,0);c.lookAt(tgt);let f=lerp(S.f[0],S.f[1],k);
   if(c.aspect<1.9)f=2*Math.atan(Math.tan(f*Math.PI/360)*Math.min(2.35/c.aspect,1.6))*180/Math.PI;c.fov=f;c.updateProjectionMatrix();c.updateMatrixWorld(true)}
 
+await step(0.50);
 /* ---------- mirror pass, car reflections, post ---------- */
 const HF={type:THREE.HalfFloatType};
 const reflRT=new THREE.WebGLRenderTarget(4,4,{...HF,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});U.uRefl.value=reflRT.texture;
@@ -4827,7 +4852,7 @@ const paint=dt=>D.count>=0?renderCount(dt):renderDrive(dt);
 
 /* ---------- playback ---------- */
 const STILL=13.9; // the film frame shown behind the Start button
-let started=false,T=0,playing=false,prev=0,slow=0;
+let ready=false,started=false,T=0,playing=false,prev=0,slow=0;
 const show=s=>{btn.textContent=s;drv.textContent=D.on?'Back to the film':'Drive it yourself';bar.classList.add('on')},hide=()=>{bar.classList.remove('on');document.activeElement?.blur?.()};
 function begin(){started=true;bar.classList.remove('start');drv.hidden=mute.hidden=false;ui();
   if(touchy)document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});startCount()}
@@ -4841,7 +4866,7 @@ function tick(now){requestAnimationFrame(tick);let dt=Math.max(0,(now-prev)/1000
   renderAt(T);snd.tick(dt)}
 btn.onclick=()=>!started?begin():D.on?startDrive(true):play(T>=DUR||T===0?0:undefined);drv.onclick=()=>D.on?play(0):startDrive(true);
 addEventListener('resize',()=>{resize();if(!playing)D.on?paint(0):renderAt(started?T:STILL)});
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=KEY[e.code],btnFocus=e.target.tagName==='BUTTON';
+addEventListener('keydown',e=>{if(!ready||e.ctrlKey||e.metaKey||e.altKey)return;const k=KEY[e.code],btnFocus=e.target.tagName==='BUTTON';
   if(!started){if((e.code==='Space'||e.code==='Enter')&&!btnFocus){e.preventDefault();begin()}return}
   if(k&&(D.on||e.code.startsWith('Key'))){e.preventDefault();if(!D.on)startDrive(false);D.keys[k]=true;if(D.count>=0&&!D.want)takeWheel();if(D.done)return;if(!playing)play()}
   else if(e.code==='Space'&&D.on&&D.count<0&&!btnFocus){e.preventDefault();if(!D.done){D.keys.h=true;if(!playing)play()}}
@@ -4864,9 +4889,12 @@ R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=
 resize();
 window.film={snd,startCount,renderCount,buildSound,soundState,setT(t){T=t},D,OBST,WALLX,resetWorld,get scale(){return scale},stepDrive,renderDrive,startDrive,renderAt,CONES,pose,camera,shotAt,SHOTS,canvas:R.domElement,play,resize,get t(){return T},info:R.info,setScale(s){scale=s;resize()},car,cam,cubeRT,R};
 // draw one frame per shot first so no shader compiles during a cut
-for(const S of SHOTS)renderAt(S.t+.02);last=-1;
+// shaders compile side by side first, so the page never freezes for long
+await step(.54);R.setRenderTarget(comp.renderTarget1);{const all=R.compileAsync(scene,cam);R.setRenderTarget(null);await Promise.race([all,new Promise(r=>setTimeout(r,20000))])}
+for(const[i,S]of SHOTS.entries()){if(i%3===0)await step(.72+.26*i/SHOTS.length);renderAt(S.t+.02)}last=-1;ready=true;
 if(q.has('t')){started=true;T=parseFloat(q.get('t'))||0;renderAt(T)}
 else{renderAt(STILL);drv.hidden=mute.hidden=true;show('Start');bar.classList.add('start');btn.focus({preventScroll:true})}
+loaded();
 requestAnimationFrame(t=>{prev=t;tick(t)});
 
 </script>
